@@ -1,0 +1,120 @@
+<Window x:Class="RulesDesk.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Rules Desk" Width="454" Height="765" MinWidth="365" MinHeight="540"
+        WindowStartupLocation="CenterScreen" Background="#F4F1EB" Foreground="#202C27"
+        FontFamily="Segoe UI" FontSize="14">
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="11,6"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="MinHeight" Value="32"/>
+        </Style>
+        <Style TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <DataTemplate x:Key="ReferenceCards">
+            <Border Background="White" BorderBrush="#DEDAD0" BorderThickness="1"
+                    CornerRadius="8" Padding="13,11" Margin="0,0,0,8">
+                <StackPanel>
+                    <TextBlock FontSize="16" FontWeight="SemiBold">
+                        <Hyperlink NavigateUri="{Binding Reference.Url}" RequestNavigate="OpenReference"
+                                   Foreground="#155740"><Run Text="{Binding Reference.Title, Mode=OneWay}"/></Hyperlink>
+                    </TextBlock>
+                    <TextBlock Text="{Binding Reference.Source}" Foreground="#53645B" FontSize="12" Margin="0,4,0,0"/>
+                    <TextBlock Text="{Binding Reference.Reason}" Margin="0,6,0,0"/>
+                    <TextBlock Text="{Binding Timing}" Foreground="#53645B" FontSize="12" Margin="0,6,0,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Timing}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <DockPanel Grid.Row="0" Margin="0,0,0,14">
+            <CheckBox DockPanel.Dock="Right" Content="Always on top" VerticalAlignment="Center"
+                      IsChecked="{Binding Topmost, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}"/>
+            <StackPanel>
+                <TextBlock Text="Rules Desk" FontFamily="Georgia" FontSize="30" Foreground="#203D31"/>
+                <TextBlock Text="Pathfinder 2E Remaster" Foreground="#53645B"/>
+            </StackPanel>
+        </DockPanel>
+        <Border Grid.Row="1" Background="#E5EBE3" CornerRadius="8" Padding="12" Margin="0,0,0,12">
+            <StackPanel>
+                <DockPanel Margin="0,0,0,9">
+                    <Button x:Name="RefreshButton" DockPanel.Dock="Right" Content="Refresh" Click="RefreshMicrophones"
+                            Margin="7,0,0,0"/>
+                    <TextBlock DockPanel.Dock="Left" Text="Microphone" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                    <ComboBox x:Name="Microphones" DisplayMemberPath="Name" MinWidth="75"
+                              AutomationProperties.Name="Microphone device" VerticalContentAlignment="Center"/>
+                </DockPanel>
+                <TextBlock x:Name="MicStatus" Text="Mic · Stopped"/>
+                <TextBlock x:Name="DiscordStatus" Text="Discord · Stopped" Margin="0,2,0,0"/>
+                <WrapPanel Margin="0,10,0,0">
+                    <Button x:Name="ListenButton" Content="Start listening" Click="ToggleListening" FontWeight="SemiBold"/>
+                    <Button x:Name="StopButton" Content="Stop" Click="StopListening" IsEnabled="False"/>
+                    <Button x:Name="DownloadButton" Content="Download model" Click="DownloadModel"/>
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+        <TextBlock x:Name="SessionMessage" Grid.Row="2" Foreground="#42584D" Margin="0,0,0,12"
+                   AutomationProperties.LiveSetting="Polite"/>
+        <TabControl x:Name="ResultsTabs" Grid.Row="3" Background="#F4F1EB" BorderThickness="0">
+            <TabItem Header="Live">
+                <Grid Margin="0,9,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <TextBlock x:Name="EmptyLive" Text="Suggestions appear here when a rules question matches a reference."
+                                       Margin="2,5,2,0" Foreground="#53645B"/>
+                            <ItemsControl x:Name="LiveCards" ItemTemplate="{StaticResource ReferenceCards}"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <Expander Grid.Row="1" Header="Recent transcription" Margin="2,8,0,0">
+                        <ScrollViewer MaxHeight="130" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
+                            <ItemsControl x:Name="TranscriptLines">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate><TextBlock Text="{Binding}" Foreground="#42584D" Margin="0,0,3,5"/></DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Expander>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Search">
+                <Grid Margin="0,9,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <DockPanel Margin="0,0,0,10">
+                        <Button DockPanel.Dock="Right" Content="Search" Click="SearchReferences" Margin="7,0,0,0"/>
+                        <TextBox x:Name="Query" Padding="7,5" VerticalContentAlignment="Center" KeyDown="SearchOnEnter"
+                                 AutomationProperties.Name="Rule or question to search for"/>
+                    </DockPanel>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <TextBlock x:Name="SearchMessage" Text="Enter a rule name or question, such as “getting back up”." Margin="2,5,2,0"/>
+                            <ItemsControl x:Name="SearchCards" ItemTemplate="{StaticResource ReferenceCards}"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</Window>
