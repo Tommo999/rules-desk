@@ -1,0 +1,13 @@
+{
+  "id": "rules-desk",
+  "title": "Rules Desk",
+  "description": "Preview Pathfinder 2E rules from the Rules Desk desktop app and share selected references with your table.",
+  "version": "0.1.0",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14.371",
+    "maximum": "14"
+  },
+  "esmodules": ["rules-desk.mjs"],
+  "styles": ["rules-desk.css"]
+}

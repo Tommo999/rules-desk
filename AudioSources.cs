@@ -27,7 +27,7 @@ internal static class AudioSources
     }
 
     public static async Task RunMicrophoneAsync(string deviceId, Action<string> status,
-        Action<SpeechSegment> onSpeech, CancellationToken token)
+        Action<SpeechSegment> onSpeech, CancellationToken token, Action<long>? onActivity = null)
     {
         while (!token.IsCancellationRequested)
         {
@@ -38,7 +38,7 @@ internal static class AudioSources
                 await using var recorder = new WasapiRecorderBuilder().WithDevice(device)
                     .WithFormat(new WaveFormat(SpeechSegmenter.OutputRate, 16, 1))
                     .WithBufferLength(50).Build();
-                await CaptureAsync(recorder, status, onSpeech, token);
+                await CaptureAsync(recorder, status, onSpeech, token, onActivity);
                 return;
             }
             catch (Exception error) when (!token.IsCancellationRequested)
@@ -50,7 +50,7 @@ internal static class AudioSources
     }
 
     public static async Task RunDiscordAsync(Action<string> status, Action<SpeechSegment> onSpeech,
-        CancellationToken token)
+        CancellationToken token, Action<long>? onActivity = null)
     {
         if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
         {
@@ -73,7 +73,7 @@ internal static class AudioSources
                     await using var recorder = await new WasapiRecorderBuilder()
                         .WithProcessLoopback((uint)process.Id, ProcessLoopbackMode.IncludeTargetProcessTree)
                         .WithFormat(new WaveFormat(44100, 16, 2)).WithBufferLength(50).BuildAsync();
-                    Task recording = CaptureAsync(recorder, status, onSpeech, capture.Token);
+                    Task recording = CaptureAsync(recorder, status, onSpeech, capture.Token, onActivity);
                     Task exited = process.WaitForExitAsync(capture.Token);
                     try
                     {
@@ -131,11 +131,11 @@ internal static class AudioSources
     }
 
     internal static async Task CaptureAsync(WasapiRecorder recorder, Action<string> status,
-        Action<SpeechSegment> onSpeech, CancellationToken token)
+        Action<SpeechSegment> onSpeech, CancellationToken token, Action<long>? onActivity = null)
     {
         token.ThrowIfCancellationRequested();
         var segmenter = new SpeechSegmenter(recorder.WaveFormat.SampleRate, recorder.WaveFormat.Channels,
-            segment => { if (!token.IsCancellationRequested) onSpeech(segment); });
+            segment => { if (!token.IsCancellationRequested) onSpeech(segment); }, onActivity);
         var gate = new object();
         var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         recorder.RecordingStopped += (_, args) =>

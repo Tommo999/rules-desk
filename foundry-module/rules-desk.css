@@ -1,0 +1,62 @@
+.rules-desk-panel .window-content {
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+.rules-desk-content {
+    display: block;
+    min-width: 0;
+    padding: 0.25rem;
+}
+
+.rules-desk-content h2 {
+    margin-top: 1rem;
+    font-family: Georgia, serif;
+    font-size: 1.2rem;
+}
+
+.rules-desk-connection, .rules-desk-reference, .rules-desk-chat-card {
+    border: 1px solid var(--color-border-light-primary, #8c795b);
+    border-radius: 0.4rem;
+    padding: 0.65rem;
+    margin-bottom: 0.6rem;
+    overflow-wrap: anywhere;
+}
+
+.rules-desk-reference > a, .rules-desk-chat-card > a {
+    font-family: Georgia, serif;
+    font-size: 1.1rem;
+    font-weight: bold;
+    text-decoration: underline;
+}
+
+.rules-desk-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.rules-desk-actions button, .rules-desk-actions input {
+    flex: 0 1 auto;
+    width: auto;
+    max-width: 100%;
+}
+
+.rules-desk-actions input {
+    width: 9rem;
+}
+
+.rules-desk-actions :focus-visible, .rules-desk-reference > a:focus-visible {
+    outline: 2px solid var(--color-border-highlight, #8c795b);
+    outline-offset: 2px;
+}
+
+.rules-desk-source {
+    margin-top: 0.2rem;
+    font-size: 0.85em;
+}
+
+.rules-desk-chat-card > a {
+    color: inherit;
+}

@@ -1,0 +1,5 @@
+- Suggest Pathfinder 2E references from local microphone and Discord transcription.
+- Use the field journal in light, dark, or compact view.
+- Import rules from PDFs with LM Studio, Ollama, or a custom local model server.
+- Send selected references to Foundry chat or the optional shared panel.
+- The Windows installer checks for updates. The portable ZIP is also available from Releases.

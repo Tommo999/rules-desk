@@ -3,10 +3,11 @@ using System.Diagnostics;
 
 namespace RulesDesk;
 
-internal sealed record SpeechSegment(float[] Samples, long SpeechEnded);
+internal sealed record SpeechSegment(float[] Samples, long SpeechEnded, long ReadyAt);
 
 // One instance per source. Its caller serializes writes and idle checks.
-internal sealed class SpeechSegmenter(int sampleRate, int channels, Action<SpeechSegment> onSpeech)
+internal sealed class SpeechSegmenter(int sampleRate, int channels, Action<SpeechSegment> onSpeech,
+    Action<long>? onActivity = null)
 {
     public const int OutputRate = 16000;
     private const int FrameSize = OutputRate / 50;
@@ -50,7 +51,7 @@ internal sealed class SpeechSegmenter(int sampleRate, int channels, Action<Speec
     {
         // Process loopback can stop delivering packets altogether at the end of speech.
         if (speech.Count > 0 && Stopwatch.GetElapsedTime(lastVoice, timestamp) >= EndSilence)
-            Complete();
+            Complete(timestamp);
     }
 
     private void ProcessFrame(long timestamp)
@@ -74,6 +75,7 @@ internal sealed class SpeechSegmenter(int sampleRate, int channels, Action<Speec
 
         if (voiced)
         {
+            onActivity?.Invoke(timestamp);
             lastVoice = timestamp;
             voicedFrames++;
             quietFrames = 0;
@@ -84,16 +86,16 @@ internal sealed class SpeechSegmenter(int sampleRate, int channels, Action<Speec
         }
 
         if (quietFrames * 20 >= EndSilence.TotalMilliseconds || speech.Count >= OutputRate * 9)
-            Complete();
+            Complete(timestamp);
     }
 
-    private void Complete()
+    private void Complete(long timestamp)
     {
         if (voicedFrames >= 6)
         {
             // Keep a little trailing silence for Whisper's final word.
             int trim = Math.Max(0, quietFrames - 6) * FrameSize;
-            onSpeech(new SpeechSegment(speech.GetRange(0, speech.Count - trim).ToArray(), lastVoice));
+            onSpeech(new SpeechSegment(speech.GetRange(0, speech.Count - trim).ToArray(), lastVoice, timestamp));
         }
         speech.Clear();
         voicedFrames = 0;

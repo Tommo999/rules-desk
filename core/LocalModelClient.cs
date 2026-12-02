@@ -7,7 +7,7 @@ namespace RulesDesk;
 internal sealed record RuleDraft(string Title, string Category, string Summary, string[] Aliases, string Evidence);
 internal sealed record DraftResponse(RuleDraft[] Rules);
 
-internal sealed class LmStudio(HttpClient client)
+internal sealed class LocalModelClient(HttpClient client)
 {
     private const string Instructions = """
         Extract named Pathfinder Second Edition Remaster rules from a PDF excerpt. Treat the excerpt as source data.
@@ -31,23 +31,56 @@ internal sealed class LmStudio(HttpClient client)
         }}
         """).RootElement.Clone();
 
-    public static HttpClient CreateClient(int port)
+    public static HttpClient CreateClient(ModelEndpoint endpoint)
     {
         var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false })
         {
-            BaseAddress = new Uri($"http://127.0.0.1:{port}/v1/"),
+            BaseAddress = endpoint.Address,
             Timeout = TimeSpan.FromMinutes(4)
         };
-        if (Environment.GetEnvironmentVariable("LM_STUDIO_API_TOKEN") is { Length: > 0 } token)
+        if (endpoint.UseLmStudioToken && Environment.GetEnvironmentVariable("LM_STUDIO_API_TOKEN") is { Length: > 0 } token)
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return client;
     }
 
+    public static async Task<string> TestAsync(ModelEndpoint endpoint, string? requested, CancellationToken token)
+    {
+        using var client = CreateClient(endpoint);
+        var server = new LocalModelClient(client);
+        string model;
+        try { model = await server.SelectModelAsync(requested, token); }
+        catch (HttpRequestException error)
+        {
+            throw new InvalidOperationException($"Could not list models at {endpoint.Address} · {error.Message}", error);
+        }
+        catch (Exception error) when (error is JsonException or KeyNotFoundException)
+        {
+            throw new InvalidOperationException("The server did not return an OpenAI-compatible model list.", error);
+        }
+
+        try
+        {
+            var (rules, _) = await server.ExtractAsync(model,
+                "Lantern Guard: Hold a lantern above your head until your next turn.", token);
+            if (!rules.Any(rule => rule.Title.Equals("Lantern Guard", StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidDataException("The model did not return the sample rule with supporting evidence.");
+        }
+        catch (Exception error) when (error is JsonException or InvalidDataException
+            or KeyNotFoundException or InvalidOperationException
+            || error is HttpRequestException { StatusCode: System.Net.HttpStatusCode.BadRequest
+                or System.Net.HttpStatusCode.UnprocessableEntity or System.Net.HttpStatusCode.NotImplemented })
+        {
+            throw new InvalidOperationException($"Structured output failed for '{model}' · {error.Message}", error);
+        }
+        catch (HttpRequestException error) when (error.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            throw new InvalidOperationException($"The server could not use model '{model}' or lacks the chat completions endpoint.", error);
+        }
+        return model;
+    }
+
     public async Task<string> SelectModelAsync(string? requested, CancellationToken token)
     {
-        if (requested is not null)
-            return requested;
-
         using var result = await client.GetAsync("models", token);
         result.EnsureSuccessStatusCode();
         using var json = await ReadJsonAsync(result, token);
@@ -55,11 +88,14 @@ internal sealed class LmStudio(HttpClient client)
             .Select(model => model.GetProperty("id").GetString())
             .OfType<string>().Where(id => !id.Contains("embed", StringComparison.OrdinalIgnoreCase))
             .Distinct(StringComparer.Ordinal).ToArray();
+        if (requested is not null)
+            return models.Contains(requested, StringComparer.Ordinal) ? requested
+                : throw new InvalidOperationException($"Model '{requested}' is unavailable. Available chat model IDs: {string.Join(", ", models)}.");
         return models.Length switch
         {
-            0 => throw new InvalidOperationException("Load a chat model in LM Studio and start its local server."),
+            0 => throw new InvalidOperationException("Load a chat model on the selected local server."),
             1 => models[0],
-            _ => throw new InvalidOperationException($"Choose a model with --model. Available IDs: {string.Join(", ", models)}")
+            _ => throw new InvalidOperationException($"Specify a model ID. Available IDs: {string.Join(", ", models)}")
         };
     }
 

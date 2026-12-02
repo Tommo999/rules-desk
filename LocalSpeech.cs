@@ -85,12 +85,13 @@ internal static class LocalSpeech
     }
 }
 
-internal sealed record Transcription(AudioSource Source, string Text, long SpeechEnded);
+internal sealed record Transcription(AudioSource Source, string Text, long SpeechEnded, long ReadyAt,
+    long TranscriptionStarted, long TranscriptionEnded);
 
 internal static class ListeningSession
 {
     public static async Task RunAsync(string? microphoneId, Action<AudioSource, string> status,
-        Action<Transcription> transcript, CancellationToken token)
+        Action<Transcription> transcript, CancellationToken token, AudioActivity activity)
     {
         token.ThrowIfCancellationRequested();
         using var factory = LocalSpeech.OpenModel(LocalSpeech.ModelPath);
@@ -103,9 +104,11 @@ internal static class ListeningSession
         CancellationToken captureToken = capture.Token;
         Task mic = microphoneId is null ? Task.CompletedTask : Task.Run(() => AudioSources.RunMicrophoneAsync(
             microphoneId, state => status(AudioSource.Mic, state),
-            segment => queue.Writer.TryWrite((AudioSource.Mic, segment)), captureToken), captureToken);
+            segment => queue.Writer.TryWrite((AudioSource.Mic, segment)), captureToken,
+            time => activity.Pulse(AudioSource.Mic, time)), captureToken);
         Task discord = Task.Run(() => AudioSources.RunDiscordAsync(state => status(AudioSource.Discord, state),
-            segment => queue.Writer.TryWrite((AudioSource.Discord, segment)), captureToken), captureToken);
+            segment => queue.Writer.TryWrite((AudioSource.Discord, segment)), captureToken,
+            time => activity.Pulse(AudioSource.Discord, time)), captureToken);
         try
         {
             await foreach (var (source, segment) in queue.Reader.ReadAllAsync(token))
@@ -113,9 +116,11 @@ internal static class ListeningSession
                 token.ThrowIfCancellationRequested();
                 if (Stopwatch.GetElapsedTime(segment.SpeechEnded) > TimeSpan.FromSeconds(12))
                     continue;
+                long started = Stopwatch.GetTimestamp();
                 string text = await LocalSpeech.TranscribeAsync(processor, segment.Samples, token);
                 if (!token.IsCancellationRequested && text.Length > 0)
-                    transcript(new Transcription(source, text, segment.SpeechEnded));
+                    transcript(new Transcription(source, text, segment.SpeechEnded, segment.ReadyAt, started,
+                        Stopwatch.GetTimestamp()));
             }
         }
         finally

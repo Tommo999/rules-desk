@@ -1,0 +1,46 @@
+<section class="rules-desk-content">
+  {{#if gm}}
+    <section class="rules-desk-connection">
+      <p class="rules-desk-status" role="status">{{status}}</p>
+      <div class="rules-desk-actions">
+        {{#if connected}}
+          <button type="button" data-action="disconnect">Disconnect</button>
+          <button type="button" data-action="autoShare" aria-pressed="{{autoShare}}">
+            Auto-share to panel {{#if autoShare}}on{{else}}off{{/if}}
+          </button>
+        {{else}}
+          <label for="rules-desk-code">Pairing code</label>
+          <input id="rules-desk-code" name="pair-code" type="password" autocomplete="off" maxlength="12">
+          <button type="button" data-action="connect">Connect</button>
+        {{/if}}
+        <button type="button" data-action="paste">Paste card</button>
+      </div>
+    </section>
+    <h2>Private GM queue</h2>
+    {{#each privateCards}}
+      <article class="rules-desk-reference">
+        <a href="{{url}}" target="_blank" rel="noopener noreferrer">{{title}}</a>
+        <div class="rules-desk-source">{{source}}</div>
+        <p>{{summary}}</p>
+        <div class="rules-desk-actions">
+          <button type="button" data-action="publish" data-destination="chat" data-card="{{id}}">Post to chat</button>
+          <button type="button" data-action="publish" data-destination="panel" data-card="{{id}}">Share to panel</button>
+          <button type="button" data-action="publish" data-destination="both" data-card="{{id}}">Share to both</button>
+          <button type="button" data-action="dismiss" data-card="{{id}}">Dismiss</button>
+        </div>
+      </article>
+    {{else}}
+      <p>References from Rules Desk appear here before sharing.</p>
+    {{/each}}
+  {{/if}}
+  <h2>Shared references</h2>
+  {{#each shared}}
+    <article class="rules-desk-reference">
+      <a href="{{url}}" target="_blank" rel="noopener noreferrer">{{title}}</a>
+      <div class="rules-desk-source">{{source}}</div>
+      <p>{{summary}}</p>
+    </article>
+  {{else}}
+    <p>No references have been shared to the panel yet.</p>
+  {{/each}}
+</section>
