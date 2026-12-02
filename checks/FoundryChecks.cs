@@ -27,6 +27,9 @@ internal static class FoundryChecks
         Require(wrong.StatusCode == HttpStatusCode.Unauthorized, "Wrong code was not rejected.");
         using var paired = await Post("/pair", new { code, world });
         paired.EnsureSuccessStatusCode();
+        bool scheduled = false;
+        Require(!bridge.TryBeginUpdate(() => scheduled = true) && !scheduled,
+            "A paired session must prevent scheduling a desktop update.");
         using var pairingJson = JsonDocument.Parse(await paired.Content.ReadAsStringAsync());
         string session = pairingJson.RootElement.GetProperty("token").GetString()!;
         using var second = await Post("/pair", new { code, world });
@@ -54,7 +57,14 @@ internal static class FoundryChecks
         clock.Now += TimeSpan.FromMinutes(6);
         using var expired = await Post("/pair", new { world, code = staleCode });
         Require(expired.StatusCode == HttpStatusCode.Unauthorized, "An expired code should be rejected.");
-        Console.WriteLine("PASS Foundry bridge origin, pairing, retry, acknowledgement and world isolation");
+        bridge.RenewCode();
+        string unusedCode = bridge.Snapshot().Code!;
+        Require(bridge.TryBeginUpdate(() => scheduled = true) && scheduled,
+            "An unpaired bridge should allow scheduling a desktop update.");
+        using var duringUpdate = await Post("/pair", new { world, code = unusedCode });
+        Require(duringUpdate.StatusCode == HttpStatusCode.Unauthorized,
+            "Pairing must not begin while the desktop is restarting.");
+        Console.WriteLine("PASS Foundry bridge pairing, retry, acknowledgement, world isolation and update deferral");
 
         Task<HttpResponseMessage> Post(string path, object value, string? token = null, string origin = Origin)
         {
