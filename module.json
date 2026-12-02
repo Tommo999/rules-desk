@@ -1,0 +1,20 @@
+{
+  "id": "rules-desk",
+  "title": "Rules Desk",
+  "description": "Preview Pathfinder 2E rules from the Rules Desk desktop app and share selected references with your table.",
+  "version": "0.1.0",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14.371",
+    "maximum": "14"
+  },
+  "esmodules": [
+    "rules-desk.mjs"
+  ],
+  "styles": [
+    "rules-desk.css"
+  ],
+  "url": "https://github.com/Tommo999/rules-desk",
+  "manifest": "https://raw.githubusercontent.com/Tommo999/rules-desk/foundry-manifest/module.json",
+  "download": "https://github.com/Tommo999/rules-desk/releases/download/foundry-v0.1.0/rules-desk-0.1.0.zip"
+}
