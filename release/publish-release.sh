@@ -26,8 +26,8 @@ if [[ $kind = windows ]]; then
   version=${tag#v}
   test -f "$work/RulesDesk-$version-win-x64-Setup.exe"
   test -f "$work/RulesDesk-$version-win-x64-portable.zip"
-  package=$(jq -er --arg version "$version" '.Assets | select(length == 1) | .[] | select(.Version == $version) | .FileName' "$work/releases.win-x64.json")
-  [[ $package =~ ^RulesDesk-[a-zA-Z0-9.-]+-full\.nupkg$ ]]
+  package=$(jq -er --arg version "$version" '.Assets | select(length == 1) | .[] | select(.Version == $version and .PackageId == "RulesDeskDesktop") | .FileName' "$work/releases.win-x64.json")
+  [[ $package =~ ^RulesDeskDesktop-[a-zA-Z0-9.-]+-full\.nupkg$ ]]
   test -f "$work/$package"
   if [[ $draft = true ]]; then
     gh release edit "$tag" --draft=false --latest

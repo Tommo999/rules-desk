@@ -61,7 +61,8 @@ try {
     $portable = Join-Path $assetDir "RulesDesk-$Version-win-x64-portable.zip"
     [IO.Compression.ZipFile]::CreateFromDirectory($payload, $portable, 'Fastest', $true)
 
-    $packageId = if ($SmokeTest) { 'RulesDeskReleaseSmoke' } else { 'RulesDesk' }
+    # The default installer directory must be separate from %LOCALAPPDATA%\RulesDesk.
+    $packageId = if ($SmokeTest) { 'RulesDeskReleaseSmoke' } else { 'RulesDeskDesktop' }
     $pack = New-Item -ItemType Directory -Path (Join-Path $work 'velopack')
     & $Vpk pack --packId $packageId --packVersion $Version --runtime win-x64 --channel win-x64 --delta None `
         --packDir $payload.FullName --mainExe RulesDesk.exe --packTitle 'Rules Desk' --packAuthors 'Rules Desk contributors' `
